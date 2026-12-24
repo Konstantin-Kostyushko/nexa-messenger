@@ -2,7 +2,7 @@
 
 A real-time web messenger designed for unreliable connections.
 
-**Status** · Workspace initialized. The first release will focus on direct messages. There is no runnable build yet.
+**Status** · Local PostgreSQL and Redis are available. The first release will focus on direct messages. There is no runnable build yet.
 
 ## First milestone
 
@@ -61,6 +61,23 @@ pnpm install --frozen-lockfile
 pnpm typecheck
 ```
 
-The root TypeScript configuration checks all five workspace packages and a regression test for strict null checks and implicit `any`. The packages are placeholders. No services are required yet.
+The root TypeScript configuration checks all five workspace packages and a regression test for strict null checks and implicit `any`. The packages are placeholders. Type checking does not require Docker.
 
 Verified on Windows with PowerShell. Linux execution is pending. See [development progress](docs/PROGRESS.md).
+
+## Local services
+
+With Docker Compose running, use these commands from the repository root in PowerShell or Bash. The first command creates a private .env from .env.example with a random password and refuses to overwrite an existing file.
+
+```sh
+node -e "const fs=require('node:fs'); fs.writeFileSync('.env', fs.readFileSync('.env.example','utf8').replace('POSTGRES_PASSWORD=', 'POSTGRES_PASSWORD='+require('node:crypto').randomBytes(24).toString('hex')), {flag:'wx',mode:0o600})"
+docker compose up -d --wait
+docker compose ps
+docker compose down
+```
+
+PostgreSQL uses database and user `nexa`. The password applies on first initialization. Ports default to 5432 and 6379 on loopback. Change them in .env if occupied. Redis runs without authentication for trusted local development only.
+
+Named volumes retain PostgreSQL data and the Redis append-only log across `down` and `up`. Adding `--volumes` deletes the data.
+
+Run `pnpm test:integration` without a local .env to test independently. It uses a unique Compose project and random ports, waits for both health checks, writes to both stores, recreates the containers, verifies the records and removes its test volumes.
