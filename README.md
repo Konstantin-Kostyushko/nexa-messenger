@@ -1,0 +1,55 @@
+# Nexa Messenger
+
+A real-time web messenger designed for unreliable connections.
+
+**Status** · Design phase. The first release will focus on direct messages. There is no runnable build yet.
+
+## First milestone
+
+Alice sends a message and loses connectivity before receiving confirmation. When she reconnects, her client retries with the original message ID. Bob should see one message, and both clients should agree on its delivery status.
+
+## Planned architecture
+
+| Component | Responsibility |
+| --- | --- |
+| Next.js, React, Tailwind CSS | Responsive inbox, conversation history and offline drafts |
+| NestJS, Socket.IO | Authenticated sessions, chat membership and live events |
+| PostgreSQL, Prisma | Ordered messages, unique client IDs and a transactional outbox |
+| Redis | Presence and cross-instance event delivery |
+| RabbitMQ, MinIO | Background jobs and private attachments |
+| WebRTC, coturn | One-to-one voice and video calls |
+
+## Roadmap
+
+- [ ] v0.1 · Direct chat, retries, read receipts and reconnect tests in two browsers
+- [ ] v0.2 · Groups, roles, reactions, replies and search
+- [ ] v0.3 · File sharing, voice notes and Web Push
+- [ ] v1.0 · Calls, deployment and reproducible load tests
+
+## Delivery contract
+
+1. The client assigns a stable ID before the first send and reuses it on retry.
+2. The API checks membership and commits the message, its chat sequence number and an outbox entry together.
+3. A unique constraint on (sender, client message ID) prevents duplicate writes. Reusing an ID with different content returns a conflict.
+4. The sender receives confirmation after commit. Delivery requires a recipient device acknowledgement. Reading requires the message to appear in a visible conversation.
+5. On reconnect, each client requests changes after its last cursor and discards duplicate events.
+
+## Acceptance checks for v0.1
+
+| Scenario | Expected result |
+| --- | --- |
+| Drop the first acknowledgement and resend | One database row and one bubble in each browser |
+| Send while the recipient is offline | History catches up in order on reconnect |
+| Open a conversation in a hidden tab | Delivery is recorded, reading waits for visibility |
+| Request another user's chat by ID | No history or live events are exposed |
+
+## Workspace plan
+
+- **apps/web** — Next.js client
+- **apps/api** — NestJS HTTP and Socket.IO endpoints
+- **apps/worker** — asynchronous jobs
+- **packages/contracts** — shared request and event schemas
+- **packages/db** — Prisma models and migrations
+- **infra** — local services and deployment configuration
+
+The next step is to bootstrap a pnpm workspace with strict TypeScript.
