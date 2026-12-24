@@ -2,7 +2,7 @@
 
 A real-time web messenger designed for unreliable connections.
 
-**Status** · Design phase. The first release will focus on direct messages. There is no runnable build yet.
+**Status** · Workspace initialized. The first release will focus on direct messages. There is no runnable build yet.
 
 ## First milestone
 
@@ -52,4 +52,15 @@ Alice sends a message and loses connectivity before receiving confirmation. When
 - **packages/db** — Prisma models and migrations
 - **infra** — local services and deployment configuration
 
-The next step is to bootstrap a pnpm workspace with strict TypeScript.
+## Workspace setup
+
+Use Node.js 24 and pnpm 11.25.0. From the repository root, run the same commands in PowerShell or Bash.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm typecheck
+```
+
+The root TypeScript configuration checks all five workspace packages and a regression test for strict null checks and implicit `any`. The packages are placeholders. No services are required yet.
+
+Verified on Windows with PowerShell. Linux execution is pending. See [development progress](docs/PROGRESS.md).
