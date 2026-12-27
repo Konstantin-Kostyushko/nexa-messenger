@@ -3,7 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 
-test('local services retain writes across container replacement', () => {
+import { createApp } from '../apps/api/dist/app.js';
+
+test('services retain writes and API readiness tracks PostgreSQL availability', async () => {
   const project = 'nexa-test-' + randomUUID();
   const env = {
     ...process.env,
@@ -27,6 +29,28 @@ test('local services retain writes across container replacement', () => {
     start();
     assert.equal(sql('SELECT id FROM probe'), '42');
     assert.equal(redis('GET', 'probe'), '42');
+    const address = compose('port', 'postgres', '5432');
+    const app = await createApp(`postgresql://nexa:${env.POSTGRES_PASSWORD}@${address}/nexa`);
+    try {
+      await app.listen(0, '127.0.0.1');
+      const base = (await app.getUrl()) + '/api/v1/health/';
+      const probe = (name) => fetch(base + name, { signal: AbortSignal.timeout(5000) });
+      assert.equal((await probe('ready')).status, 200);
+      compose('pause', 'postgres');
+      try {
+        const failed = await probe('ready');
+        assert.equal(failed.status, 503);
+        const { requestId, ...body } = await failed.json();
+        assert.ok(requestId);
+        assert.deepEqual(body, { code: 'DATABASE_UNAVAILABLE', message: 'Database unavailable' });
+        assert.equal((await probe('live')).status, 200);
+      } finally {
+        compose('unpause', 'postgres');
+      }
+      assert.equal((await probe('ready')).status, 200);
+    } finally {
+      await app.close();
+    }
   } finally {
     compose('down', '--volumes');
   }
