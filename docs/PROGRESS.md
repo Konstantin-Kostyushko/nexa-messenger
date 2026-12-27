@@ -5,7 +5,7 @@
 | 01 | docs: define messenger scope and acceptance scenarios | 2026-12-24 · README reviewed (d5f4f44) |
 | 02 | chore: bootstrap pnpm workspace and strict TypeScript | 2026-12-24 · Clean frozen install and strict typecheck on Windows |
 | 03 | chore(infra): add local postgres and redis services | 2026-12-24 · Windows typecheck, both health checks and persistence across container recreation passed |
-| 04 | feat(api): initialize NestJS and health probes | Pending |
+| 04 | feat(api): initialize NestJS and health probes | 2026-12-27 · Windows frozen install, typecheck, API build and Docker integration passed (ready 200/503/200, live 200 during outage) |
 | 05 | feat(web): build responsive chat shell and themes | Pending |
 | 06 | ci: run lint typecheck tests and build | Pending |
 | 07 | feat(db): add users sessions and demo seed | Pending |

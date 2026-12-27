@@ -2,7 +2,7 @@
 
 A real-time web messenger designed for unreliable connections.
 
-**Status** · Local PostgreSQL and Redis are available. The first release will focus on direct messages. There is no runnable build yet.
+**Status** · Local PostgreSQL and Redis are available. The first release will focus on direct messages. The API exposes health checks.
 
 ## First milestone
 
@@ -61,7 +61,7 @@ pnpm install --frozen-lockfile
 pnpm typecheck
 ```
 
-The root TypeScript configuration checks all five workspace packages and a regression test for strict null checks and implicit `any`. The packages are placeholders. Type checking does not require Docker.
+The root TypeScript configuration checks all five workspace packages and a regression test for strict null checks and implicit `any`. The web, worker and shared packages are placeholders. Type checking does not require Docker.
 
 Verified on Windows with PowerShell. Linux execution is pending. See [development progress](docs/PROGRESS.md).
 
@@ -81,3 +81,20 @@ PostgreSQL uses database and user `nexa`. The password applies on first initiali
 Named volumes retain PostgreSQL data and the Redis append-only log across `down` and `up`. Adding `--volumes` deletes the data.
 
 Run `pnpm test:integration` without a local .env to test independently. It uses a unique Compose project and random ports, waits for both health checks, writes to both stores, recreates the containers, verifies the records and removes its test volumes.
+
+## API health checks
+
+After creating .env as above, run these commands from the root in PowerShell or Bash.
+
+```sh
+docker compose up -d --wait
+pnpm build
+pnpm start:api
+```
+
+The NestJS API listens on http://127.0.0.1:3001. It uses the local PostgreSQL settings above unless DATABASE_URL is set. Stop the API with Ctrl+C.
+
+- GET /api/v1/health/live returns 200 while the process responds.
+- GET /api/v1/health/ready runs SELECT 1 with separate 1.5 second connection and query timeouts. It returns 200 on success or 503 with a request ID when PostgreSQL is unavailable. Redis is not used by the API yet.
+
+The integration test also builds the API, pauses its isolated PostgreSQL container, checks that only readiness fails and verifies recovery without restarting NestJS.
