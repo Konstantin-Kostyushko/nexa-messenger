@@ -7,3 +7,4 @@ const label: string = null
 function identity(value) {
   return value
 }
+export { label, identity }

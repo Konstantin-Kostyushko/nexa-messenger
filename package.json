@@ -2,17 +2,26 @@
   "name": "nexa-messenger",
   "private": true,
   "packageManager": "pnpm@11.25.0",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "test": "pnpm build:api && jest --runInBand --testMatch \"**/tests/**/*.test.cjs\"",
     "build": "pnpm build:api && pnpm --filter @nexa/web exec next build --webpack",
     "build:api": "tsc -p apps/api/tsconfig.json",
     "dev:web": "pnpm --filter @nexa/web exec next dev --webpack -H 127.0.0.1",
     "test:web": "pnpm --filter @nexa/web exec playwright test",
     "start:api": "node --env-file-if-exists=.env apps/api/dist/main.js",
     "test:integration": "pnpm build:api && node --test tests/services.test.mjs",
-    "typecheck": "tsc --noEmit && tsc -p apps/web/tsconfig.json --noEmit"
+    "typecheck": "tsc --noEmit && pnpm --filter @nexa/web exec next typegen && tsc -p apps/web/tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "typescript": "6.0.3"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "jest": "^30.5.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.77.0"
   }
 }
