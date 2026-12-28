@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --panel: light-dark(#fff, #121c30);
+  --canvas: light-dark(#f2f4fa, #0b1324);
+  --line: light-dark(#e2e6ef, #2b3952);
+  --muted: light-dark(#535e75, #b2bfd7);
+  --accent: light-dark(#5046dc, #afaaff);
+}
+[data-theme=light] { color-scheme: light }
+[data-theme=dark] { color-scheme: dark }
+body { color: light-dark(#20263a, #f3f5ff); font: 15px/1.5 system-ui; background: var(--panel) }
+main { display: grid; grid-template-columns: 320px 1fr; min-width: 360px; height: 100dvh }
+aside, section { display: flex; flex-direction: column; min-width: 0; min-height: 0 }
+aside { border-right: 1px solid var(--line) }
+header, footer, label, .contacts button { display: flex; align-items: center; gap: 12px; padding: 0 18px }
+header { min-height: 76px; border-bottom: 1px solid var(--line) }
+strong { font-size: 23px; letter-spacing: -1px }
+.brand { color: var(--accent) }
+header > :last-child, footer svg { margin-left: auto }
+button, select { cursor: pointer; border-radius: 12px }
+button { padding: 8px }
+button:disabled { cursor: default; opacity: .45 }
+button:enabled:hover, label, select { background: var(--canvas) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px }
+select { padding: 8px; font-size: 13px }
+label { margin: 14px 16px; border-radius: 14px; padding: 0 12px }
+input { width: 100%; min-width: 0; padding: 12px 4px }
+input::placeholder, small, time, footer, label, .empty, .day { color: var(--muted) }
+.contacts { padding: 0 10px }
+.contacts:not(:empty) + .empty { display: none }
+.contacts button { width: 100%; padding: 14px 10px; text-align: left }
+.contacts button[aria-current=true] { background: light-dark(#eeedff, #293059) }
+.avatar { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; font-weight: 650; color: white; background: #6853bf }
+.a1 { background: #147668 }
+.a2 { background: #a14367 }
+.a3 { background: #3066a3 }
+small { font-size: 13px; display: block }
+.online::before { content: ''; display: inline-block; background: #37c99e; border-radius: 50%; width: 8px; height: 8px; margin-right: 6px }
+time { float: right; font-size: 12px }
+article { flex: 1; background: var(--canvas); padding: 24px clamp(16px,6vw,120px); overflow: auto }
+.day { text-align: center; margin-bottom: 32px; font-size: 13px }
+article p { width: fit-content; max-width: 85%; border-radius: 18px 18px 18px 4px; background: var(--panel); padding: 12px 16px; margin-bottom: 16px; box-shadow: 0 2px 6px #0000000a }
+article time { margin: 5px 0 0 14px; display: flex; gap: 4px }
+.mine { background: #5146ce; color: white; margin-left: auto; border-radius: 18px 18px 4px }
+.mine time { color: white }
+footer { margin-top: auto; min-height: 68px; font-size: 13px; border-top: 1px solid var(--line) }
+dialog { background: var(--panel); color: inherit; margin-left: auto; width: 320px; height: 100dvh; max-height: none; text-align: center }
+dialog::backdrop { background: #07102c66 }
+dialog .avatar { margin: 42px auto 16px; width: 80px; height: 80px; font-size: 24px }
+.back { display: none }
+@media (max-width: 768px) {
+  main { grid-template-columns: 1fr }
+  aside, section { grid-area: 1 / 1 }
+  .opened aside, main:not(.opened) section { visibility: hidden }
+  .back { display: block }
+  header { gap: 8px; padding: 0 10px }
+  dialog { width: 100%; max-width: none }
+}

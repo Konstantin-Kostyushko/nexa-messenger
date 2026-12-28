@@ -61,7 +61,7 @@ pnpm install --frozen-lockfile
 pnpm typecheck
 ```
 
-The root TypeScript configuration checks all five workspace packages and a regression test for strict null checks and implicit `any`. The web, worker and shared packages are placeholders. Type checking does not require Docker.
+The typecheck command checks all five workspace packages and a regression test for strict null checks and implicit `any`. The worker and shared packages are placeholders. Type checking does not require Docker.
 
 Verified on Windows with PowerShell. Linux execution is pending. See [development progress](docs/PROGRESS.md).
 
@@ -98,3 +98,11 @@ The NestJS API listens on http://127.0.0.1:3001. It uses the local PostgreSQL se
 - GET /api/v1/health/ready runs SELECT 1 with separate 1.5 second connection and query timeouts. It returns 200 on success or 503 with a request ID when PostgreSQL is unavailable. Redis is not used by the API yet.
 
 The integration test also builds the API, pauses its isolated PostgreSQL container, checks that only readiness fails and verifies recovery without restarting NestJS.
+
+## Web preview
+
+Run `pnpm dev:web` and open http://127.0.0.1:3000. The Next.js preview uses local Russian sample conversations. Search, select a chat or open the profile. Sending and creating chats are disabled. No API connection is required.
+
+At widths up to 768 px, Back returns to the mounted list with its filter and scroll position intact. Larger windows show a 320 px sidebar. The default theme follows the OS. Manual selection persists in local storage when available.
+
+Run `pnpm build` then `pnpm test:web` to test the production build on port 3195. Playwright uses installed Edge on Windows. On Linux install Chromium first with `pnpm --filter @nexa/web exec playwright install chromium`. Only Windows Edge has been verified.

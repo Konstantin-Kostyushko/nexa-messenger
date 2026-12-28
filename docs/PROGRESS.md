@@ -6,7 +6,7 @@
 | 02 | chore: bootstrap pnpm workspace and strict TypeScript | 2026-12-24 · Clean frozen install and strict typecheck on Windows |
 | 03 | chore(infra): add local postgres and redis services | 2026-12-24 · Windows typecheck, both health checks and persistence across container recreation passed |
 | 04 | feat(api): initialize NestJS and health probes | 2026-12-27 · Windows frozen install, typecheck, API build and Docker integration passed (ready 200/503/200, live 200 during outage) |
-| 05 | feat(web): build responsive chat shell and themes | Pending |
+| 05 | feat(web): build responsive chat shell and themes | 2026-12-28 · Windows Edge 360/768/1440 navigation and theme persistence passed, frozen install, typecheck, build and Docker integration passed |
 | 06 | ci: run lint typecheck tests and build | Pending |
 | 07 | feat(db): add users sessions and demo seed | Pending |
 | 08 | feat(auth): register users and manage cookie sessions | Pending |
