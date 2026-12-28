@@ -16,9 +16,10 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
+          package-manager-cache: false
       - run: npm install --global pnpm@11.25.0 --no-audit
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
@@ -28,7 +29,7 @@ jobs:
       - run: pnpm test:integration
       - run: pnpm --filter @nexa/web exec playwright install --with-deps chromium
       - run: pnpm test:web
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: playwright-traces
