@@ -106,3 +106,19 @@ Run `pnpm dev:web` and open http://127.0.0.1:3000. The Next.js preview uses loca
 At widths up to 768 px, Back returns to the mounted list with its filter and scroll position intact. Larger windows show a 320 px sidebar. The default theme follows the OS. Manual selection persists in local storage when available.
 
 Run `pnpm build` then `pnpm test:web` to test the production build on port 3195. Playwright uses installed Edge on Windows. On Linux install Chromium first with `pnpm --filter @nexa/web exec playwright install chromium`. Only Windows Edge has been verified.
+
+## Continuous integration
+
+Pull requests and pushes to main run on Ubuntu with Node 24 and pnpm 11.25.0. To reproduce the checks in PowerShell or Bash, start Docker and run:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm test:integration
+pnpm test:web
+```
+
+On Linux run `pnpm --filter @nexa/web exec playwright install --with-deps chromium` before the web tests. Type checking generates Next.js declarations first so a clean checkout needs no prior build. Jest checks API behavior without Docker. The integration suite uses isolated containers. CI retains failed Playwright traces for three days. Keep browser fixtures synthetic and free of credentials.

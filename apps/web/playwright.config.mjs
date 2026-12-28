@@ -6,6 +6,7 @@ export default defineConfig({
     url: 'http://127.0.0.1:3195',
   },
   use: {
+    trace: 'retain-on-failure',
     baseURL: 'http://127.0.0.1:3195',
     channel: process.platform === 'win32' ? 'msedge' : 'chromium',
   },
