@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import { createApp } from '../apps/api/dist/app.js';
 
-test('services retain writes and API readiness tracks PostgreSQL availability', async () => {
+test('service persistence, repeatable migrations and seed, session integrity and API readiness', async () => {
   const project = 'nexa-test-' + randomUUID();
   const env = {
     ...process.env,
@@ -15,7 +15,7 @@ test('services retain writes and API readiness tracks PostgreSQL availability', 
   };
   function compose(...args) {
     return execFileSync('docker', ['compose', '-f', 'compose.yaml', '-p', project, ...args],
-      { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+      { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   }
   const sql = (query) => compose('exec', '-T', 'postgres', 'psql', '-U', 'nexa', '-Atc', query);
   const redis = (...args) => compose('exec', '-T', 'redis', 'redis-cli', '--raw', ...args);
@@ -29,7 +29,35 @@ test('services retain writes and API readiness tracks PostgreSQL availability', 
     start();
     assert.equal(sql('SELECT id FROM probe'), '42');
     assert.equal(redis('GET', 'probe'), '42');
+    sql('DROP TABLE probe');
     const address = compose('port', 'postgres', '5432');
+    const database = {
+      ...env,
+      DATABASE_URL: `postgresql://nexa:${env.POSTGRES_PASSWORD}@${address}/nexa`,
+      NODE_ENV: 'test',
+      DEMO_PASSWORD: randomBytes(24).toString('hex'),
+    };
+    const run = (command, settings = database) => execFileSync(process.execPath,
+      ['packages/db/run.mjs', command], { env: settings, stdio: ['ignore', 'pipe', 'pipe'] });
+    run('migrate');
+    run('migrate');
+    assert.throws(() => run('seed', { ...database, NODE_ENV: 'production' }), /local development/);
+    run('seed');
+    const snapshot = () => sql('SELECT id, "passwordHash" FROM "User" ORDER BY id');
+    const before = snapshot();
+    run('seed');
+    assert.ok(before === snapshot(), 'Repeat seed must preserve IDs and hashes');
+    assert.equal(sql('SELECT count(*) FROM "User"'), '3');
+    assert.equal(sql(`SELECT count(DISTINCT "passwordHash") FROM "User"
+      WHERE "passwordHash" LIKE '$argon2id$%'`), '3');
+    const user = sql('SELECT id FROM "User" LIMIT 1');
+    const session = (id) => sql(`INSERT INTO "Session" ("userId", "tokenHash", device, "expiresAt")
+      VALUES ('${id}', 'test-hash', 'test', now() + interval '30 days')`);
+    assert.throws(() => session(randomUUID()), /foreign key/);
+    session(user);
+    assert.throws(() => session(user), /unique constraint/);
+    sql(`DELETE FROM "User" WHERE id = '${user}'`);
+    assert.equal(sql('SELECT count(*) FROM "Session"'), '0');
     const app = await createApp(`postgresql://nexa:${env.POSTGRES_PASSWORD}@${address}/nexa`);
     try {
       await app.listen(0, '127.0.0.1');

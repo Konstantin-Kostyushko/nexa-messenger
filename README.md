@@ -122,3 +122,22 @@ pnpm test:web
 ```
 
 On Linux run `pnpm --filter @nexa/web exec playwright install --with-deps chromium` before the web tests. Type checking generates Next.js declarations first so a clean checkout needs no prior build. Jest checks API behavior without Docker. The integration suite uses isolated containers. CI retains failed Playwright traces for three days. Keep browser fixtures synthetic and free of credentials.
+
+## Users and sessions
+
+Start the local services above. Use an empty database for the first Prisma migration. The commands read the root .env and prefer DATABASE_URL over the Compose defaults.
+
+```sh
+pnpm db:migrate
+```
+
+For optional demo data, set DEMO_PASSWORD in the ignored .env to a unique local password of 12–128 characters. Run the following in PowerShell:
+
+```powershell
+$env:NODE_ENV = 'development'
+pnpm db:seed
+```
+
+In Bash use `NODE_ENV=development pnpm db:seed`. Only use a local development database. The seed rejects production and non-loopback hosts. It creates alice, boris and sofia at example.test in one transaction with individually salted Argon2id hashes. Repeating the seed preserves existing identities and passwords. Never use these accounts in production.
+
+PostgreSQL enforces normalized identifiers and unique session token hashes. Sessions reference users with cascading deletion. Avatar IDs remain nullable until the attachment model is introduced. Authentication follows in stage 08.
