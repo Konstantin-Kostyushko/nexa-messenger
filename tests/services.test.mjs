@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 
+import { checkAuth } from './auth.mjs';
 import { createApp } from '../apps/api/dist/app.js';
 
 test('service persistence, repeatable migrations and seed, session integrity and API readiness', async () => {
@@ -58,9 +59,11 @@ test('service persistence, repeatable migrations and seed, session integrity and
     assert.throws(() => session(user), /unique constraint/);
     sql(`DELETE FROM "User" WHERE id = '${user}'`);
     assert.equal(sql('SELECT count(*) FROM "Session"'), '0');
-    const app = await createApp(`postgresql://nexa:${env.POSTGRES_PASSWORD}@${address}/nexa`);
+    const origin = 'https://nexa.test';
+    const app = await createApp(database.DATABASE_URL, 'redis://' + compose('port', 'redis', '6379'), origin);
     try {
       await app.listen(0, '127.0.0.1');
+      await checkAuth((await app.getUrl()) + '/api/v1/', origin);
       const base = (await app.getUrl()) + '/api/v1/health/';
       const probe = (name) => fetch(base + name, { signal: AbortSignal.timeout(5000) });
       assert.equal((await probe('ready')).status, 200);

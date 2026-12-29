@@ -95,7 +95,7 @@ pnpm start:api
 The NestJS API listens on http://127.0.0.1:3001. It uses the local PostgreSQL settings above unless DATABASE_URL is set. Stop the API with Ctrl+C.
 
 - GET /api/v1/health/live returns 200 while the process responds.
-- GET /api/v1/health/ready runs SELECT 1 with separate 1.5 second connection and query timeouts. It returns 200 on success or 503 with a request ID when PostgreSQL is unavailable. Redis is not used by the API yet.
+- GET /api/v1/health/ready runs SELECT 1 with separate 1.5 second connection and query timeouts. It returns 200 on success or 503 with a request ID when PostgreSQL is unavailable. Login uses Redis separately for rate limiting.
 
 The integration test also builds the API, pauses its isolated PostgreSQL container, checks that only readiness fails and verifies recovery without restarting NestJS.
 
@@ -140,4 +140,16 @@ pnpm db:seed
 
 In Bash use `NODE_ENV=development pnpm db:seed`. Only use a local development database. The seed rejects production and non-loopback hosts. It creates alice, boris and sofia at example.test in one transaction with individually salted Argon2id hashes. Repeating the seed preserves existing identities and passwords. Never use these accounts in production.
 
-PostgreSQL enforces normalized identifiers and unique session token hashes. Sessions reference users with cascading deletion. Avatar IDs remain nullable until the attachment model is introduced. Authentication follows in stage 08.
+PostgreSQL enforces normalized identifiers and unique session token hashes. Sessions reference users with cascading deletion. Avatar IDs remain nullable until the attachment model is introduced. See the authentication API below.
+
+## Authentication API
+
+Run the migrations and start PostgreSQL, Redis and the API. Set APP_ORIGIN to the exact browser origin without a trailing slash. REDIS_URL overrides the local REDIS_PORT setting. Use same-origin HTTPS for browser clients. The web preview is still disconnected.
+
+All routes use /api/v1. Preserve cookies between requests.
+
+1. GET /auth/csrf returns csrfToken and sets a temporary HttpOnly cookie if missing. Send the token as X-CSRF-Token and include the configured Origin on every mutation.
+2. POST /auth/register accepts JSON with email, username and password. POST /auth/login accepts email and password. Both return a user and a fresh csrfToken bound to a new 30-day Secure, HttpOnly, SameSite=Lax cookie. Refresh the token after a session change.
+3. GET /sessions lists active devices. DELETE /sessions/{id} revokes an owned session. POST /auth/logout revokes the current session and clears its cookie.
+
+Redis limits login to five attempts per IP and normalized email per 60-second window. Login returns 503 when the limiter is unavailable. The API uses the direct peer IP. Configure trusted proxies before deployment. Integration tests exercise the HTTP contract with an explicit cookie jar, without a browser login form.
