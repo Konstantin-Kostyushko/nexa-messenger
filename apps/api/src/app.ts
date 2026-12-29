@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { Redis } from 'ioredis';
+import { AuthController, checkOrigin } from './auth';
 import { Controller, Get, Header, Inject, Logger, Module, ServiceUnavailableException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { randomUUID } from 'node:crypto';
@@ -33,7 +35,11 @@ class HealthController {
 @Module({})
 class ApiModule {}
 
-export async function createApp(connectionString: string) {
+export async function createApp(connectionString: string,
+  redisUrl = process.env.REDIS_URL || `redis://127.0.0.1:${process.env.REDIS_PORT || 6379}`,
+  origin = process.env.APP_ORIGIN || 'http://127.0.0.1:3000') {
+  const redis = new Redis(redisUrl, { lazyConnect: true, maxRetriesPerRequest: 1, commandTimeout: 2000 });
+  redis.on('error', () => Logger.warn('Redis connection failed'));
   const database = new Pool({
     connectionString,
     max: 2,
@@ -43,12 +49,21 @@ export async function createApp(connectionString: string) {
   database.on('error', () => Logger.warn('Idle PostgreSQL connection lost'));
   const app = await NestFactory.create({
     module: ApiModule,
-    controllers: [HealthController],
+    controllers: [HealthController, AuthController],
     providers: [
+      { provide: Redis, useValue: redis },
       { provide: Pool, useValue: database },
-      { provide: 'PoolShutdown', useValue: { onApplicationShutdown: () => database.end() } },
+      { provide: 'PoolShutdown', useValue: { onApplicationShutdown: () => { redis.disconnect(); return database.end(); } } },
     ],
   });
   app.setGlobalPrefix('api/v1');
+  app.useGlobalGuards({
+    canActivate(context) {
+      const http = context.switchToHttp();
+      http.getResponse().setHeader('Cache-Control', 'no-store');
+      checkOrigin(http.getRequest(), origin);
+      return true;
+    },
+  });
   return app;
 }
