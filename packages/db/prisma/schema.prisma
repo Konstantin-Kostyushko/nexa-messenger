@@ -1,0 +1,25 @@
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  emailNormalized    String    @unique
+  usernameNormalized String    @unique @db.VarChar(32)
+  displayName        String
+  passwordHash       String
+  avatarId           String?   @db.Uuid
+  sessions           Session[]
+}
+
+model Session {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  device    String
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}

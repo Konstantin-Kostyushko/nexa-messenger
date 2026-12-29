@@ -1,4 +1,12 @@
 {
   "name": "@nexa/db",
-  "private": true
+  "private": true,
+  "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "prisma": "^7.10.1"
+  }
 }
