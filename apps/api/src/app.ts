@@ -1,3 +1,4 @@
+import { MessageService } from './messages';
 import { ChatsController } from './chats';
 import 'reflect-metadata';
 import { Redis } from 'ioredis';
@@ -52,6 +53,7 @@ export async function createApp(connectionString: string,
     module: ApiModule,
     controllers: [HealthController, AuthController, ChatsController],
     providers: [
+      MessageService,
       { provide: Redis, useValue: redis },
       { provide: Pool, useValue: database },
       { provide: 'PoolShutdown', useValue: { onApplicationShutdown: () => { redis.disconnect(); return database.end(); } } },
