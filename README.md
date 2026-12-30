@@ -170,3 +170,15 @@ In another terminal run `pnpm dev:web` and open http://127.0.0.1:3000/account us
 Register or sign in, edit your display name (1–80 trimmed characters) and refresh the device list to see new logins. GET /api/v1/me returns the current account only. PATCH /api/v1/me accepts displayName only. A revoked device returns to sign-in on reload or its next authenticated request. Avatar uploads follow in stage 28.
 
 Stop the local API before running `pnpm build` and `pnpm test:web`. The account test runs a temporary API on port 3001 with separate Docker volumes and two isolated browser contexts. Tracing is disabled for this test to avoid recording credentials.
+
+## Direct conversation API
+
+Apply migrations with `pnpm db:migrate`. With a signed-in session, use
+`GET /api/v1/users?q=ali` for up to 20 username prefix matches (3–32 characters).
+Send `{"userId":"<peer UUID>"}` to `POST /api/v1/chats` with the session CSRF
+header and configured Origin. Both participants receive the same chat ID on
+retries or simultaneous requests. PostgreSQL enforces a unique sorted pair
+and one active membership per user per chat. Sequence values are decimal strings.
+
+Use `GET /api/v1/chats` or `GET /api/v1/chats/{id}` for peer profiles.
+Nonmembers receive 404 for individual chats. The web preview still uses samples.

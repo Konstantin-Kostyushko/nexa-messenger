@@ -64,6 +64,8 @@ test('service persistence, repeatable migrations and seed, session integrity and
     try {
       await app.listen(0, '127.0.0.1');
       await checkAuth((await app.getUrl()) + '/api/v1/', origin);
+      assert.equal(sql('SELECT count(*) FROM "Chat"'), '1');
+      assert.equal(sql('SELECT count(*) FROM "Membership"'), '2');
       const base = (await app.getUrl()) + '/api/v1/health/';
       const probe = (name) => fetch(base + name, { signal: AbortSignal.timeout(5000) });
       assert.equal((await probe('ready')).status, 200);

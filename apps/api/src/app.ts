@@ -1,3 +1,4 @@
+import { ChatsController } from './chats';
 import 'reflect-metadata';
 import { Redis } from 'ioredis';
 import { AuthController, checkOrigin } from './auth';
@@ -49,7 +50,7 @@ export async function createApp(connectionString: string,
   database.on('error', () => Logger.warn('Idle PostgreSQL connection lost'));
   const app = await NestFactory.create({
     module: ApiModule,
-    controllers: [HealthController, AuthController],
+    controllers: [HealthController, AuthController, ChatsController],
     providers: [
       { provide: Redis, useValue: redis },
       { provide: Pool, useValue: database },
