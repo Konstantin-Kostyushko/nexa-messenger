@@ -23,7 +23,7 @@ const digest = (value: string) => createHash('sha256').update(value).digest('hex
 const csrf = (token: string) => createHmac('sha256', token).update('nexa-csrf').digest('hex');
 const dummyHash = hash(randomToken(), { algorithm: Algorithm.Argon2id });
 
-function fail(status: number, code: string): never {
+export function fail(status: number, code: string): never {
   throw new HttpException({ code, message: code, requestId: randomUUID() }, status);
 }
 
@@ -45,6 +45,14 @@ export function checkOrigin(req: Request, origin: string) {
 type User = { id: string; username: string; displayName: string };
 const active = '"tokenHash" = $1 AND "revokedAt" IS NULL AND "expiresAt" > now()';
 
+export async function current(db: Pool, req: Request) {
+  const token = tokenOf(req);
+  if (!token) fail(401, 'UNAUTHENTICATED');
+  const result = await db.query<{ id: string; userId: string }>(
+    `SELECT id, "userId" FROM "Session" WHERE ${active}`, [digest(token)],
+  );
+  return result.rows[0] ?? fail(401, 'UNAUTHENTICATED');
+}
 @Controller()
 export class AuthController {
   constructor(@Inject(Pool) private db: Pool, @Inject(Redis) private redis: Redis) {}
@@ -112,18 +120,9 @@ export class AuthController {
     return this.signIn(rows[0], req, res);
   }
 
-  private async current(req: Request) {
-    const token = tokenOf(req);
-    if (!token) fail(401, 'UNAUTHENTICATED');
-    const result = await this.db.query<{ id: string; userId: string }>(
-      `SELECT id, "userId" FROM "Session" WHERE ${active}`, [digest(token)],
-    );
-    return result.rows[0] ?? fail(401, 'UNAUTHENTICATED');
-  }
-
   @Get('me')
   async profile(@Req() req: Request) {
-    const { userId } = await this.current(req);
+    const { userId } = await current(this.db, req);
     const result = await this.db.query(
       'SELECT id, "usernameNormalized" AS username, "displayName", "emailNormalized" AS email FROM "User" WHERE id=$1',
       [userId],
@@ -133,7 +132,7 @@ export class AuthController {
 
   @Patch('me')
   async rename(@Req() req: Request, @Body() body: unknown) {
-    const { userId } = await this.current(req);
+    const { userId } = await current(this.db, req);
     const input = z.strictObject({ displayName: z.string().trim().min(1).max(80) }).safeParse(body);
     if (!input.success) fail(400, 'INVALID_INPUT');
     const result = await this.db.query(
@@ -145,7 +144,7 @@ export class AuthController {
 
   @Get('sessions')
   async sessions(@Req() req: Request) {
-    const session = await this.current(req);
+    const session = await current(this.db, req);
     const { rows } = await this.db.query(
       `SELECT id, device, "expiresAt", id = $2 AS current FROM "Session"
        WHERE "userId" = $1 AND "revokedAt" IS NULL AND "expiresAt" > now() ORDER BY "expiresAt" DESC`,
@@ -157,7 +156,7 @@ export class AuthController {
   @Delete('sessions/:id')
   @HttpCode(204)
   async revoke(@Param('id') id: string, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const session = await this.current(req);
+    const session = await current(this.db, req);
     if (!z.uuid().safeParse(id).success) fail(400, 'INVALID_INPUT');
     const result = await this.db.query(
       `UPDATE "Session" SET "revokedAt" = now()
@@ -171,7 +170,7 @@ export class AuthController {
   @Post('auth/logout')
   @HttpCode(204)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const session = await this.current(req);
+    const session = await current(this.db, req);
     await this.db.query('UPDATE "Session" SET "revokedAt"=now() WHERE id=$1', [session.id]);
     res.clearCookie(cookieName, cookieOptions);
   }
