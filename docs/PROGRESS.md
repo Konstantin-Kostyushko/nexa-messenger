@@ -12,7 +12,7 @@
 | 08 | feat(auth): register users and manage cookie sessions | 2026-12-29 · Windows lint, types, Jest, build, Edge and Docker passed including login, CSRF, rate limits and session revocation |
 | 09 | feat(web): connect sign-in profile and device settings | 2026-12-30 · Windows lint, types, Jest, build, Docker integration and 4 Edge tests passed, including profile persistence and revocation across two contexts |
 | 10 | feat(chats): create unique direct conversations | 2026-12-30 · Windows Prisma validation, lint, types, Jest, build, 4 Edge tests and Docker passed. Reciprocal requests produced one chat and two memberships. Nonmember access returned 404. |
-| 11 | feat(messages): persist ordered messages and outbox | Pending |
+| 11 | feat(messages): persist ordered messages and outbox | 2026-12-30 · Windows Prisma validation, lint, typecheck, Jest, build, 4 Edge tests and Docker passed including concurrent retries, conflicts and outbox rollback. |
 | 12 | feat(api): paginate authorized chat history | Pending |
 | 13 | feat(socket): authenticate clients and broadcast messages | Pending |
 | 14 | feat(web): connect inbox composer and retry states | Pending |

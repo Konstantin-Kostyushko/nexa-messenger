@@ -3,14 +3,15 @@ datasource db {
 }
 
 model User {
-  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  emailNormalized    String    @unique
-  usernameNormalized String    @unique @db.VarChar(32)
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  emailNormalized    String       @unique
+  usernameNormalized String       @unique @db.VarChar(32)
   displayName        String
   passwordHash       String
-  avatarId           String?   @db.Uuid
+  avatarId           String?      @db.Uuid
   sessions           Session[]
   memberships        Membership[]
+  messages           Message[]
 }
 
 model Session {
@@ -33,6 +34,8 @@ model Chat {
   lastSeq       BigInt       @default(0)
   archivedAt    DateTime?    @db.Timestamptz(3)
   memberships   Membership[]
+  messages      Message[]
+  events        ChatEvent[]
 }
 
 model Membership {
@@ -49,4 +52,50 @@ model Membership {
   user         User    @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId, leftSeq])
+}
+
+model Message {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chatId          String    @db.Uuid
+  seq             BigInt
+  senderId        String    @db.Uuid
+  clientMessageId String    @db.Uuid
+  text            String?   @db.VarChar(4000)
+  replyToId       String?   @db.Uuid
+  attachmentId    String?   @db.Uuid
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  editedAt        DateTime? @db.Timestamptz(3)
+  deletedAt       DateTime? @db.Timestamptz(3)
+  version         Int       @default(1)
+  chat            Chat      @relation(fields: [chatId], references: [id])
+  sender          User      @relation(fields: [senderId], references: [id])
+
+  @@unique([chatId, seq])
+  @@unique([senderId, clientMessageId])
+}
+
+model ChatEvent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chatId    String   @db.Uuid
+  seq       BigInt
+  type      String
+  entityId  String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  chat      Chat     @relation(fields: [chatId], references: [id])
+  outbox    Outbox[]
+
+  @@unique([chatId, seq])
+}
+
+model Outbox {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId       String    @db.Uuid
+  topic         String
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now()) @db.Timestamptz(3)
+  publishedAt   DateTime? @db.Timestamptz(3)
+  event         ChatEvent @relation(fields: [eventId], references: [id])
+
+  @@unique([eventId, topic])
+  @@index([publishedAt, nextAttemptAt])
 }

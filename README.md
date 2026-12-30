@@ -182,3 +182,15 @@ and one active membership per user per chat. Sequence values are decimal strings
 
 Use `GET /api/v1/chats` or `GET /api/v1/chats/{id}` for peer profiles.
 Nonmembers receive 404 for individual chats. The web preview still uses samples.
+
+## Ordered message persistence
+
+After `pnpm db:migrate`, the internal NestJS `MessageService.send(senderId, payload)`
+accepts a trusted session user ID and a payload with `chatId`, `clientMessageId`
+and nonblank text (up to 4000 Unicode code points). Reuse the client UUID on
+retry. Changing the chat or text for the same sender and key causes a 409.
+
+The chat row lock serializes sequence allocation. The message, chat counter,
+text-free event and pending outbox entry commit together. The service returns
+only after commit. Socket transport and broker publication are later stages.
+Run `pnpm test:integration` to exercise concurrency and forced rollback.

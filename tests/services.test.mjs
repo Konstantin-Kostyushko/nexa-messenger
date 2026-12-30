@@ -1,3 +1,5 @@
+import { MessageService } from '../apps/api/dist/messages.js';
+import { checkMessages } from './messages.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -66,6 +68,7 @@ test('service persistence, repeatable migrations and seed, session integrity and
       await checkAuth((await app.getUrl()) + '/api/v1/', origin);
       assert.equal(sql('SELECT count(*) FROM "Chat"'), '1');
       assert.equal(sql('SELECT count(*) FROM "Membership"'), '2');
+      await checkMessages(app.get(MessageService), sql);
       const base = (await app.getUrl()) + '/api/v1/health/';
       const probe = (name) => fetch(base + name, { signal: AbortSignal.timeout(5000) });
       assert.equal((await probe('ready')).status, 200);
