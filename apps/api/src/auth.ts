@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Delete, Get, HttpCode, HttpException, Inject, Param, Post, Req, Res,
+  Body, Controller, Delete, Get, HttpCode, HttpException, Inject, Param, Patch, Post, Req, Res,
 } from '@nestjs/common';
 import { Algorithm, hash, verify } from '@node-rs/argon2';
 import { parse } from 'cookie';
@@ -117,6 +117,28 @@ export class AuthController {
     if (!token) fail(401, 'UNAUTHENTICATED');
     const result = await this.db.query<{ id: string; userId: string }>(
       `SELECT id, "userId" FROM "Session" WHERE ${active}`, [digest(token)],
+    );
+    return result.rows[0] ?? fail(401, 'UNAUTHENTICATED');
+  }
+
+  @Get('me')
+  async profile(@Req() req: Request) {
+    const { userId } = await this.current(req);
+    const result = await this.db.query(
+      'SELECT id, "usernameNormalized" AS username, "displayName", "emailNormalized" AS email FROM "User" WHERE id=$1',
+      [userId],
+    );
+    return result.rows[0] ?? fail(401, 'UNAUTHENTICATED');
+  }
+
+  @Patch('me')
+  async rename(@Req() req: Request, @Body() body: unknown) {
+    const { userId } = await this.current(req);
+    const input = z.strictObject({ displayName: z.string().trim().min(1).max(80) }).safeParse(body);
+    if (!input.success) fail(400, 'INVALID_INPUT');
+    const result = await this.db.query(
+      'UPDATE "User" SET "displayName"=$1 WHERE id=$2 RETURNING "displayName"',
+      [input.data.displayName, userId],
     );
     return result.rows[0] ?? fail(401, 'UNAUTHENTICATED');
   }
