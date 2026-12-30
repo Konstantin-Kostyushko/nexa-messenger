@@ -105,7 +105,7 @@ Run `pnpm dev:web` and open http://127.0.0.1:3000. The Next.js preview uses loca
 
 At widths up to 768 px, Back returns to the mounted list with its filter and scroll position intact. Larger windows show a 320 px sidebar. The default theme follows the OS. Manual selection persists in local storage when available.
 
-Run `pnpm build` then `pnpm test:web` to test the production build on port 3195. Playwright uses installed Edge on Windows. On Linux install Chromium first with `pnpm --filter @nexa/web exec playwright install chromium`. Only Windows Edge has been verified.
+Run `pnpm build` then `pnpm test:web` to test the production build on port 3195. Playwright uses installed Edge on Windows. On Linux install Chromium first with `pnpm --filter @nexa/web exec playwright install chromium`. The account test also needs Docker and a free port 3001.
 
 ## Continuous integration
 
@@ -144,7 +144,7 @@ PostgreSQL enforces normalized identifiers and unique session token hashes. Sess
 
 ## Authentication API
 
-Run the migrations and start PostgreSQL, Redis and the API. Set APP_ORIGIN to the exact browser origin without a trailing slash. REDIS_URL overrides the local REDIS_PORT setting. Use same-origin HTTPS for browser clients. The web preview is still disconnected.
+Run the migrations and start PostgreSQL, Redis and the API. Set APP_ORIGIN to the exact browser origin without a trailing slash. REDIS_URL overrides the local REDIS_PORT setting. Use same-origin HTTPS for browser clients. The chat preview stays local. Account settings use the live API.
 
 All routes use /api/v1. Preserve cookies between requests.
 
@@ -153,3 +153,20 @@ All routes use /api/v1. Preserve cookies between requests.
 3. GET /sessions lists active devices. DELETE /sessions/{id} revokes an owned session. POST /auth/logout revokes the current session and clears its cookie.
 
 Redis limits login to five attempts per IP and normalized email per 60-second window. Login returns 503 when the limiter is unavailable. The API uses the direct peer IP. Configure trusted proxies before deployment. Integration tests exercise the HTTP contract with an explicit cookie jar, without a browser login form.
+
+## Account and devices
+
+After local service setup, run the following from the root in PowerShell or Bash:
+
+```sh
+docker compose up -d --wait
+pnpm db:migrate
+pnpm build:api
+pnpm start:api
+```
+
+In another terminal run `pnpm dev:web` and open http://127.0.0.1:3000/account using the default APP_ORIGIN. Next.js forwards /api/v1 to the local API on port 3001. Use HTTPS outside loopback.
+
+Register or sign in, edit your display name (1–80 trimmed characters) and refresh the device list to see new logins. GET /api/v1/me returns the current account only. PATCH /api/v1/me accepts displayName only. A revoked device returns to sign-in on reload or its next authenticated request. Avatar uploads follow in stage 28.
+
+Stop the local API before running `pnpm build` and `pnpm test:web`. The account test runs a temporary API on port 3001 with separate Docker volumes and two isolated browser contexts. Tracing is disabled for this test to avoid recording credentials.

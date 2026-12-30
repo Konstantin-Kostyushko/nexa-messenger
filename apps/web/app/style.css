@@ -58,3 +58,18 @@ dialog .avatar { margin: 42px auto 16px; width: 80px; height: 80px; font-size: 2
   header { gap: 8px; padding: 0 10px }
   dialog { width: 100%; max-width: none }
 }
+
+.account { min-height: 100dvh; padding: 6vh 16px; background: var(--canvas) }
+.card { max-width: 460px; margin: auto; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 16px 55px #1320420d; overflow-wrap: anywhere }
+.card h1 { font-size: 28px; font-weight: 700; margin: 20px 0 6px }
+.card h2 { font-size: 19px; font-weight: 650; margin-top: 24px }
+.card label { display: block; margin: 16px 0; padding: 0; background: none; font-weight: 600 }
+.card input { display: block; margin-top: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-weight: 400; background: var(--canvas) }
+.card button, .card a { color: var(--accent); font-weight: 600 }
+.card button { margin: 6px 0 }
+.card button.primary { background: #5046ce; color: white; width: 100%; padding: 12px }
+.card button.primary:hover { background: #4034b5 }
+.device { border-top: 1px solid var(--line); padding: 14px 0 }
+.device svg { display: inline; margin-right: 8px }
+.device small { margin-top: 6px }
+.card [role=status] { color: var(--muted) }

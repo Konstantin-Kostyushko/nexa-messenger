@@ -60,7 +60,7 @@ export default function Home() {
           </button>)}
       </div>
       <p className="empty text-center">Чаты не найдены</p>
-      <footer>Деморежим · Только просмотр</footer>
+      <footer><a className="brand font-semibold" href="/account">Вход и профиль</a> · Демо</footer>
     </aside>
     <section>
       <header>
