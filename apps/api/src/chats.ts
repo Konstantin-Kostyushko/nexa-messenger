@@ -4,6 +4,12 @@ import { Pool } from 'pg';
 import { z } from 'zod';
 import { current, fail } from './auth';
 
+const historyQuery = z.strictObject({
+  before: z.string().regex(/^[1-9]\d{0,18}$/)
+    .refine(value => value.length < 19 || value <= '9223372036854775807').optional(),
+  limit: z.string().regex(/^(?:[1-9]\d?|100)$/).transform(Number).default(50),
+});
+
 const direct = z.strictObject({ userId: z.uuid().toLowerCase() });
 const visible = `SELECT c.id, c.type, c."lastSeq", u.id AS "userId",
     u."usernameNormalized" AS username, u."displayName"
@@ -66,5 +72,35 @@ export class ChatsController {
     if (!z.uuid().safeParse(id).success) fail(400, 'INVALID_ID');
     const result = await this.db.query(visible + ' AND c.id = $2', [userId, id]);
     return result.rows[0] ?? fail(404, 'CHAT_NOT_FOUND');
+  }
+
+  @Get('chats/:id/messages')
+  async history(@Req() req: Request, @Param('id') id: string, @Query() query: unknown) {
+    const { userId } = await current(this.db, req);
+    const input = historyQuery.safeParse(query);
+    if (!z.uuid().safeParse(id).success || !input.success) fail(400, 'INVALID_HISTORY_QUERY');
+    const { before, limit } = input.data;
+
+    // Keep an empty authorized page distinct from missing membership in one snapshot.
+    const result = await this.db.query<{ item: { seq: string } | null }>(
+      `SELECT to_jsonb(page) AS item
+       FROM "Membership" member
+       LEFT JOIN LATERAL (
+         SELECT m.id, m."chatId", m.seq::text AS seq, m."senderId", m.text,
+                m."createdAt", m."editedAt", m.version
+         FROM "Message" m
+         WHERE m."chatId" = member."chatId" AND m.seq >= member."joinedSeq"
+           AND m.seq <= COALESCE($3::bigint - 1, 9223372036854775807)
+           AND m."deletedAt" IS NULL
+         ORDER BY m.seq DESC LIMIT $4
+       ) page ON true
+       WHERE member."chatId" = $1 AND member."userId" = $2 AND member."leftSeq" IS NULL
+       ORDER BY page.seq::bigint DESC`, [id, userId, before, limit + 1],
+    );
+    if (!result.rowCount) fail(404, 'CHAT_NOT_FOUND');
+    const items = result.rows.flatMap(row => row.item ? [row.item] : []);
+    const hasMore = items.length > limit;
+    if (hasMore) items.pop();
+    return { items: items.reverse(), nextCursor: hasMore ? items[0]?.seq : null };
   }
 }
