@@ -194,3 +194,13 @@ The chat row lock serializes sequence allocation. The message, chat counter,
 text-free event and pending outbox entry commit together. The service returns
 only after commit. Socket transport and broker publication are later stages.
 Run `pnpm test:integration` to exercise concurrency and forced rollback.
+
+## Chat history
+
+With an active session, request `GET /api/v1/chats/{id}/messages?limit=50`.
+The API returns the latest visible messages in chronological order. Pass
+`nextCursor` as the exclusive `before` value to fetch older messages until
+the cursor is null. Keep sequence numbers as decimal strings. The page size
+defaults to 50 and accepts 1–100. Invalid queries return 400. Only active
+members can read history from their current join sequence onward. Hidden
+chats return 404 and deleted messages are omitted.

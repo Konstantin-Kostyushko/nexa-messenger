@@ -1,3 +1,4 @@
+import { checkHistory } from './history.mjs';
 import { MessageService } from '../apps/api/dist/messages.js';
 import { checkMessages } from './messages.mjs';
 import assert from 'node:assert/strict';
@@ -65,10 +66,11 @@ test('service persistence, repeatable migrations and seed, session integrity and
     const app = await createApp(database.DATABASE_URL, 'redis://' + compose('port', 'redis', '6379'), origin);
     try {
       await app.listen(0, '127.0.0.1');
-      await checkAuth((await app.getUrl()) + '/api/v1/', origin);
+      const context = await checkAuth((await app.getUrl()) + '/api/v1/', origin);
       assert.equal(sql('SELECT count(*) FROM "Chat"'), '1');
       assert.equal(sql('SELECT count(*) FROM "Membership"'), '2');
       await checkMessages(app.get(MessageService), sql);
+      await checkHistory(context, sql);
       const base = (await app.getUrl()) + '/api/v1/health/';
       const probe = (name) => fetch(base + name, { signal: AbortSignal.timeout(5000) });
       assert.equal((await probe('ready')).status, 200);

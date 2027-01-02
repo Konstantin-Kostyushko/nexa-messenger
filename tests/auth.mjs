@@ -74,4 +74,5 @@ export async function checkAuth(base, origin) {
   assert.equal((await list(first)).status, 401);
   for (let i = 0; i < 3; i++) assert.equal((await request('auth/login', guest, invalid)).status, 401);
   assert.equal((await request('auth/login', guest, login)).status, 429);
+  return { get, other, outsider, guest, chat };
 }
